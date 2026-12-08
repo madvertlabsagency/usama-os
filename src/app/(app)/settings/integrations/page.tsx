@@ -16,7 +16,7 @@ export default function IntegrationsPage() {
     { name: "Email (Resend)", purpose: "Digest and reminder emails", connected: has("RESEND_API_KEY", "NOTIFY_EMAIL_FROM"), how: "Set RESEND_API_KEY and NOTIFY_EMAIL_FROM, then turn email on in Settings." },
     { name: "Phone push", purpose: "Notifications on your phone", connected: has("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"), how: "Set VAPID keys, install the app, then allow notifications." },
     { name: "Scheduled jobs", purpose: "Neglect scans and reminders while the app is closed", connected: has("CRON_SECRET"), how: "Set CRON_SECRET and schedule /api/cron/tick." },
-    { name: "Google Calendar", purpose: "Show meetings beside tasks", connected: false, how: "Not built yet. Add events manually in Calendar." },
+    { name: "Calendar link (Google / iPhone)", purpose: "Deadlines and reminders in your phone's calendar", connected: false, how: "Available: a one-way private link. Set it up in Settings → Calendar & reminders." },
     { name: "Shopify / Meta Ads", purpose: "Store and ad results", connected: false, how: "Not built yet. Record results as KPIs; nothing is imported or estimated." },
   ];
   return (

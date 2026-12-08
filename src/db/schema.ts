@@ -137,6 +137,9 @@ export const users = pgTable("users", {
   name: text().notNull(),
   passwordHash: text().notNull(),
   timezone: text().notNull().default("Asia/Karachi"),
+  /** Secret token for the private calendar (.ics) subscription link; null = link off. */
+  calendarFeedToken: text().unique(),
+  calendarIncludeConfidential: boolean().notNull().default(false),
   lastLoginAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

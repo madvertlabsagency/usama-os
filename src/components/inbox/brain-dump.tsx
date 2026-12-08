@@ -7,6 +7,7 @@ import { report } from "@/components/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { VoiceInput } from "@/components/voice/voice-input";
 import { interpretDump, type BusinessRef, type DumpItem } from "@/lib/parse/braindump";
 import { formatDate, timeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ const KINDS: [DumpItem["kind"], string][] = [
   ["note", "Note"],
 ];
 
-export function BrainDump({ businesses, entries, today }: { businesses: (BusinessRef & { color: string })[]; entries: Entry[]; today: string }) {
+export function BrainDump({ businesses, entries, today, canPolish = false }: { businesses: (BusinessRef & { color: string })[]; entries: Entry[]; today: string; canPolish?: boolean }) {
   const router = useRouter();
   const [raw, setRaw] = React.useState("");
   const [entryId, setEntryId] = React.useState<string | null>(null);
@@ -53,6 +54,13 @@ export function BrainDump({ businesses, entries, today }: { businesses: (Busines
             className="min-h-[180px] text-[14px] leading-relaxed"
           />
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            <VoiceInput
+              canPolish={canPolish}
+              onText={(t) => {
+                setRaw((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t));
+                setRows(null);
+              }}
+            />
             <Button onClick={interpret} disabled={!raw.trim()}>
               <Sparkles /> Sort it for me
             </Button>

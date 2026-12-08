@@ -25,6 +25,7 @@ export default async function InboxPage() {
     <div className="animate-in">
       <PageHeader title="Inbox & brain dump" description="Empty your head here. Founder OS splits it into tasks, ideas, decisions and notes, recognises your businesses and dates, and lets you check everything before saving." />
       <BrainDump
+        canPolish={Boolean(process.env.ANTHROPIC_API_KEY)}
         today={d.today}
         businesses={d.businesses.map((b) => ({ id: b.id, name: b.name, shortName: b.shortName, aliases: b.aliases, color: b.accentColor }))}
         entries={d.entries.map((e) => ({ id: e.id, content: e.content, source: e.source, createdAt: e.createdAt.toISOString() }))}

@@ -28,6 +28,7 @@ export default async function SettingsPage() {
         {[
           ["/settings/logos", "Brand logos", "Upload each business's logo"],
           ["/settings/data", "Your data", "Export everything"],
+          ["/settings/calendar", "Calendar & reminders", "Add your deadlines to Google or iPhone calendar"],
           ["/settings/integrations", "Integrations", "What is connected"],
         ].map(([href, t, s]) => (
           <Link key={href} href={href} className="glass flex items-center gap-3 rounded-xl px-4 py-3 hover:bg-accent">

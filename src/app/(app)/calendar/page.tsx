@@ -67,6 +67,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         description="Deadlines, milestones, goals and meetings in one view."
         actions={
           <div className="flex items-center gap-1">
+            <Link href="/settings/calendar" className="mr-1 rounded-xl px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+              Phone calendar & reminders
+            </Link>
             <Link href={`/calendar?m=${addMonths(d.anchor, -1).slice(0, 7)}`} aria-label="Previous month">
               <Button variant="ghost" size="icon" tabIndex={-1}>
                 <ChevronLeft />

@@ -6,6 +6,7 @@ import { getDb, withUser } from "@/db";
 import { aiConversations } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { executeProposal, rejectProposal, runChatTurn } from "@/lib/ai/chat";
+import { polishTranscript } from "@/lib/ai/polish";
 import type { ActionResult } from "@/lib/validation";
 
 export async function sendAiMessageAction(conversationId: string | null, text: string): Promise<ActionResult<{ conversationId: string }>> {
@@ -46,4 +47,14 @@ export async function deleteConversationAction(id: string): Promise<ActionResult
   await withUser(getDb(), user.id, (tx) => tx.update(aiConversations).set({ deletedAt: new Date() }).where(and(eq(aiConversations.ownerId, user.id), eq(aiConversations.id, z.uuid().parse(id)))));
   revalidatePath("/ai");
   return { ok: true, message: "Conversation deleted" };
+}
+
+export async function polishVoiceAction(transcript: string, output: string): Promise<ActionResult<{ text: string }>> {
+  const user = await requireUser();
+  const t = z.string().trim().min(1, "Nothing was heard").max(20000).safeParse(transcript);
+  if (!t.success) return { ok: false, error: t.error.issues[0]?.message ?? "Invalid transcript" };
+  const out = z.enum(["roman", "urdu", "english"]).catch("roman").parse(output);
+  const res = await polishTranscript(user, t.data, out);
+  if ("error" in res) return { ok: false, error: res.error ?? "Not cleaned up." };
+  return { ok: true, data: { text: res.text } };
 }

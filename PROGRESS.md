@@ -43,3 +43,16 @@ _Last updated: 2026-12-08_
 - Functions pinned to `hnd1` (Tokyo) in `vercel.json`. DB round trip went from ~160 ms (server in iad1) to ~4 ms.
 - Migrations run during every Vercel build (`vercel-build`). The app reads `DATABASE_URL`, or `POSTGRES_URL` from the Supabase integration.
 - `/api/health` (signed in only) shows the server region, the database region and DB latency.
+
+## Voice notes and calendar link (2026-12-08)
+- **Voice input** (AI chat and Brain dump): a mic button using the browser's speech recognition (Urdu `ur-PK` or English).
+  - It records until Stop is pressed, restarting the recognizer across pauses. Only the transcript reaches the server.
+  - The transcript is cleaned into bullet points by Claude Haiku 5.5 at low effort (`src/lib/ai/polish.ts`). Output can be Roman Urdu, Urdu or English.
+  - The clean-up counts toward the AI budget. If AI is off, over budget, or fails, the raw transcript is kept and the reason is shown.
+  - Tested with a simulated recognizer. Not yet tested on a real phone or with a real API key.
+- **Calendar link** (`/settings/calendar`): a private, revocable `.ics` subscription (`/api/calendar/feed/<token>.ics`) for Google Calendar or the iPhone calendar.
+  - Contains open tasks with due dates, milestones and calendar events from −14 to +180 days.
+  - Reminders are at 09:00 for all-day items and 15 minutes before for timed items.
+  - Confidential client businesses show as "Confidential client work" unless the founder opts in.
+  - One-way only: nothing is read from Google.
+- Fixed a chat bug: an effect returned a value, which caused "destroy is not a function" when leaving `/ai`.

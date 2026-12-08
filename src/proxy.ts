@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const COOKIE = process.env.NODE_ENV === "production" ? "__Host-fos_session" : "fos_session";
-const PUBLIC = ["/login", "/setup", "/api/cron", "/manifest.webmanifest", "/icon.svg", "/icon", "/apple-icon", "/offline", "/sw.js", "/icons"];
+const PUBLIC = ["/login", "/setup", "/api/cron", "/api/calendar/feed", "/manifest.webmanifest", "/icon.svg", "/icon", "/apple-icon", "/offline", "/sw.js", "/icons"];
 
 /**
  * Optimistic redirect only: real session validation happens server-side (requireUser).

@@ -7,6 +7,7 @@ import { report } from "@/components/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { VoiceInput } from "@/components/voice/voice-input";
 import { cn } from "@/lib/utils";
 
 export type ChatItem =
@@ -21,7 +22,9 @@ export function ChatClient({ conversationId, items }: { conversationId: string |
   const [pending, start] = React.useTransition();
   const [optimistic, setOptimistic] = React.useState<string | null>(null);
   const endRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [items.length, optimistic]);
+  React.useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [items.length, optimistic]);
 
   const send = (msg: string) => {
     if (!msg.trim() || pending) return;
@@ -67,7 +70,7 @@ export function ChatClient({ conversationId, items }: { conversationId: string |
         <div ref={endRef} />
       </div>
       <form
-        className="glass-solid sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex items-end gap-2 rounded-2xl p-2 lg:bottom-3"
+        className="glass-solid sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex flex-col gap-1 rounded-2xl p-2 lg:bottom-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(text);
@@ -82,14 +85,18 @@ export function ChatClient({ conversationId, items }: { conversationId: string |
               send(text);
             }
           }}
-          rows={1}
-          placeholder="Message your Chief of Staff… (English, Urdu or Roman Urdu)"
+          rows={text.includes("\n") ? Math.min(8, text.split("\n").length) : 1}
+          dir="auto"
+          placeholder="Message your Chief of Staff… or tap the mic and speak"
           aria-label="Message"
-          className="max-h-40 min-h-[44px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+          className="max-h-60 min-h-[44px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
         />
-        <Button type="submit" size="icon" disabled={pending || !text.trim()} aria-label="Send">
-          {pending ? <Loader2 className="animate-spin" /> : <Send />}
-        </Button>
+        <div className="flex items-center justify-between gap-2">
+          <VoiceInput canPolish onText={(t) => setText((prev) => (prev.trim() ? `${prev.trim()}\n${t}` : t))} />
+          <Button type="submit" size="icon" disabled={pending || !text.trim()} aria-label="Send">
+            {pending ? <Loader2 className="animate-spin" /> : <Send />}
+          </Button>
+        </div>
       </form>
     </div>
   );
