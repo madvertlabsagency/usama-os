@@ -37,3 +37,9 @@ _Last updated: 2026-12-08_
 ## Assumptions
 - Niksol is spelled as on its logo. The gold "e" logo belongs to Earthly Elementals.
 - Cron runs once daily (Vercel Hobby limit). The dashboard also runs a scan opportunistically when it is more than 4 hours old.
+
+## Deployment (2026-12-08)
+- Live on Vercel project `usama-os` (auto-deploys from GitHub `main`), database on Supabase (Tokyo, `ap-northeast-1`).
+- Functions pinned to `hnd1` (Tokyo) in `vercel.json`. DB round trip went from ~160 ms (server in iad1) to ~4 ms.
+- Migrations run during every Vercel build (`vercel-build`). The app reads `DATABASE_URL`, or `POSTGRES_URL` from the Supabase integration.
+- `/api/health` (signed in only) shows the server region, the database region and DB latency.
