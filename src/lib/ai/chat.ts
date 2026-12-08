@@ -6,7 +6,7 @@ import { aiConversations, aiMessages, aiToolExecutions, aiUsage } from "@/db/sch
 import type { SessionUser } from "@/lib/auth/core";
 import { getPreferences } from "@/lib/domain/prefs";
 import { startOfMonth, todayISO, zonedToInstant } from "@/lib/dates";
-import { costUsd } from "./pricing";
+import { costUsd, priceKnown } from "./pricing";
 import { SYSTEM_PROMPT, turnContext } from "./prompt";
 import { permissionFor, TOOL_BY_NAME, toolSchemas, type PermissionMode } from "./tools";
 
@@ -42,6 +42,9 @@ export async function runChatTurn(user: SessionUser, conversationId: string | nu
   const setup = await withUser(db, user.id, async (tx) => {
     const prefs = await getPreferences(tx, user.id);
     if (prefs.aiProvider !== "anthropic") return { error: "Only the Anthropic provider is built so far. Switch the provider to Anthropic in Settings." } as const;
+    if (prefs.aiMonthlyBudgetUsd != null && !priceKnown(prefs.aiModel)) {
+      return { error: `A monthly budget is set, but the price of "${prefs.aiModel}" is not known, so spending cannot be tracked. Choose a listed model in Settings.` } as const;
+    }
     if (prefs.aiMonthlyBudgetUsd != null) {
       const [{ spent }] = await tx
         .select({ spent: sql<number>`coalesce(sum(${aiUsage.costUsd}),0)` })

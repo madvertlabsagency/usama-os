@@ -28,6 +28,9 @@ describe("pricing", () => {
   it("prices the default model and refuses to guess others", () => {
     expect(priceKnown("claude-opus-5-5")).toBe(true);
     expect(costUsd("claude-opus-5-5", { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 })).toBeCloseTo(4);
+    expect(costUsd("claude-sonnet-5-5", { input: 1_000_000, output: 1_000_000, cacheRead: 0, cacheWrite: 0 })).toBeCloseTo(12);
+    expect(costUsd("claude-haiku-5-5", { input: 10_000, output: 1_000, cacheRead: 0, cacheWrite: 0 })).toBeCloseTo(0.0015);
+    expect(costUsd("claude-haiku-5-5", { input: 200_000, output: 0, cacheRead: 0, cacheWrite: 0 })).toBeCloseTo(0.1);
     expect(costUsd("unknown-model", { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 })).toBeNull();
   });
 });

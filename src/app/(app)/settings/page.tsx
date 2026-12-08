@@ -5,11 +5,21 @@ import { InstallAppButton } from "@/components/pwa/pwa";
 import { PageHeader } from "@/components/ui/misc";
 import { userTx } from "@/lib/db";
 import { getPreferences } from "@/lib/domain/prefs";
+import { and, eq, gte, sql } from "drizzle-orm";
+import { aiUsage } from "@/db/schema";
+import { startOfMonth, todayISO, zonedToInstant } from "@/lib/dates";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const d = await userTx(async (tx, user) => ({ user, prefs: await getPreferences(tx, user.id) }));
+  const d = await userTx(async (tx, user) => {
+    const monthStart = zonedToInstant(startOfMonth(todayISO(user.timezone)), "00:00", user.timezone);
+    const [{ spent }] = await tx
+      .select({ spent: sql<number>`coalesce(sum(${aiUsage.costUsd}),0)` })
+      .from(aiUsage)
+      .where(and(eq(aiUsage.ownerId, user.id), gte(aiUsage.createdAt, monthStart)));
+    return { user, prefs: await getPreferences(tx, user.id), aiSpentThisMonth: Number(spent) };
+  });
   const p = d.prefs;
   return (
     <div className="animate-in mx-auto max-w-4xl space-y-4">
@@ -51,6 +61,7 @@ export default async function SettingsPage() {
           aiPermissionMode: p.aiPermissionMode,
           aiEffort: p.aiEffort,
           aiMonthlyBudgetUsd: p.aiMonthlyBudgetUsd,
+          aiSpentThisMonth: d.aiSpentThisMonth,
           emailReady: Boolean(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL_FROM),
           pushReady: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
         }}

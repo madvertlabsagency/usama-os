@@ -1,4 +1,5 @@
 "use client";
+import { AI_MODEL_OPTIONS } from "@/lib/ai/pricing";
 import * as React from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
@@ -30,6 +31,7 @@ export type SettingsData = {
   aiPermissionMode: string;
   aiEffort: string;
   aiMonthlyBudgetUsd: number | null;
+  aiSpentThisMonth: number;
   emailReady: boolean;
   pushReady: boolean;
 };
@@ -161,7 +163,14 @@ export function SettingsForm({ s }: { s: SettingsData }) {
             </Select>
           </Field>
           <Field label="Model">
-            <Input name="aiModel" defaultValue={s.aiModel} />
+            <Select name="aiModel" defaultValue={s.aiModel}>
+              {AI_MODEL_OPTIONS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+              {!AI_MODEL_OPTIONS.some((m) => m.id === s.aiModel) && <option value={s.aiModel}>{s.aiModel} (price unknown)</option>}
+            </Select>
           </Field>
           <Field label="Thinking effort">
             <Select name="aiEffort" defaultValue={s.aiEffort}>
@@ -170,8 +179,8 @@ export function SettingsForm({ s }: { s: SettingsData }) {
               <option value="high">High (thorough)</option>
             </Select>
           </Field>
-          <Field label="Monthly budget (USD)" hint="AI stops when reached. Blank for no limit">
-            <Input name="aiMonthlyBudgetUsd" type="number" min={0} step={1} defaultValue={s.aiMonthlyBudgetUsd ?? ""} />
+          <Field label="Monthly budget (USD)" hint={`Spent this month: $${s.aiSpentThisMonth.toFixed(2)}. AI stops when the budget is reached. Blank for no limit`}>
+            <Input name="aiMonthlyBudgetUsd" type="number" min={0} step={0.5} defaultValue={s.aiMonthlyBudgetUsd ?? ""} />
           </Field>
           <p className="self-end text-xs text-muted-foreground sm:col-span-2">Deleting, archiving, bulk, financial and outside-communication actions always ask you first, whatever the mode.</p>
         </CardContent>
