@@ -4,6 +4,7 @@ import { countUsers } from "@/lib/auth/core";
 import { SetupForm } from "../auth-forms";
 
 export const metadata = { title: "Set up" };
+export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {
   if ((await countUsers(getDb())) > 0) redirect("/login");
