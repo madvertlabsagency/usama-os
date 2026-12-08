@@ -10,13 +10,11 @@ One Founder. Multiple Ventures. One System.
 
 ## Deploy (Vercel + Supabase)
 1. Create a Supabase project. Use its pooled connection string (port 6543) as `DATABASE_URL`.
-2. Run `DATABASE_URL=... npm run db:migrate` once.
+2. Migrations run automatically on every Vercel build (`vercel-build` script) when `DATABASE_URL` is set.
 3. In Vercel, set these environment variables:
-   - `DATABASE_URL`
-   - `APP_SECRET`
-   - `APP_URL`
-   - `CRON_SECRET`
-   - `SETUP_TOKEN`
+   - `DATABASE_URL` (required)
+   - `SETUP_TOKEN` (required)
+   - `CRON_SECRET` (required for the daily scan)
    - `ANTHROPIC_API_KEY` (optional)
 4. Deploy. Open `/setup` with your SETUP_TOKEN.
 5. Install on your phone:

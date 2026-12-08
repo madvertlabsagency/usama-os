@@ -9,7 +9,11 @@ export async function runMigrations(url: string) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const url = process.env.DATABASE_URL!;
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    console.log("DATABASE_URL is not set; skipping migrations.");
+    process.exit(0);
+  }
   runMigrations(url)
     .then(() => console.log("Migrations applied."))
     .catch((e) => {
