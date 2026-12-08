@@ -2,9 +2,10 @@ import { config } from "dotenv";
 config({ path: ".env.local" });
 config();
 import { createDb } from "../src/db/client";
+import { databaseUrl } from "../src/db/url";
 
 export function scriptDb() {
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (!url) throw new Error("DATABASE_URL is not set (.env.local).");
   return createDb(url);
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { databaseUrl } from "./url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
@@ -12,7 +13,7 @@ export { withUser, withSystem } from "./client";
 const globalForDb = globalThis as unknown as { __fosDb?: ReturnType<typeof createDb> };
 
 export function getDb() {
-  if (!globalForDb.__fosDb) globalForDb.__fosDb = createDb(process.env.DATABASE_URL!);
+  if (!globalForDb.__fosDb) globalForDb.__fosDb = createDb(databaseUrl()!);
   return globalForDb.__fosDb;
 }
 
