@@ -1,0 +1,505 @@
+/**
+ * Declarative definitions for the simpler Founder OS modules. One definition drives
+ * validation (server), forms and list rendering (client). Safe to import anywhere.
+ */
+import {
+  CURRENCIES,
+  GOAL_STATUSES,
+  GOAL_TYPES,
+  MEMORY_CATEGORIES,
+  MEMORY_CERTAINTY,
+  MILESTONE_STATUSES,
+  PRIORITIES,
+  PROJECT_STATUSES,
+} from "@/lib/constants";
+import type { EntityName } from "@/lib/domain/registry";
+
+export type Option = readonly [string, string];
+export type RefKind = "business" | "course" | "member" | "goal" | "project" | "sop" | "category" | "kpi";
+
+export type FieldDef = {
+  name: string;
+  label: string;
+  type: "text" | "textarea" | "date" | "datetime" | "number" | "int" | "select" | "boolean" | "tags" | "url" | "ref" | "refs" | "rating" | "percent";
+  ref?: RefKind;
+  options?: readonly Option[];
+  required?: boolean;
+  hint?: string;
+  placeholder?: string;
+  default?: string | number | boolean;
+  /** Show as metadata in lists. */
+  meta?: boolean;
+  /** Show as body text in cards. */
+  body?: boolean;
+  wide?: boolean;
+  max?: number;
+};
+
+export type EntityDef = {
+  key: string;
+  table: EntityName;
+  title: string;
+  singular: string;
+  description: string;
+  titleField: string;
+  fields: FieldDef[];
+  /** Values always applied (e.g. a journal is a note with kind=journal). */
+  fixed?: Record<string, string>;
+  statusField?: string;
+  order?: { field: string; dir: "asc" | "desc" }[];
+  empty: string;
+  confidentialHint?: boolean;
+};
+
+const opt = (...pairs: [string, string][]) => pairs as readonly Option[];
+const BUSINESS: FieldDef = { name: "businessId", label: "Business", type: "ref", ref: "business", meta: true };
+
+export const ENTITY_DEFS = {
+  decision: {
+    key: "decision",
+    table: "decision",
+    title: "Decision Log",
+    singular: "decision",
+    description: "Important decisions, the reasoning behind them and when to review them.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "decidedOn", dir: "desc" }, { field: "createdAt", dir: "desc" }],
+    empty: "No decisions recorded yet. Recording a decision counts as meaningful progress for its business.",
+    fields: [
+      { name: "title", label: "Decision", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "status", label: "Status", type: "select", options: opt(["decided", "Decided"], ["proposed", "Needs decision"], ["reviewed", "Reviewed"], ["reversed", "Reversed"]), default: "decided", meta: true },
+      { name: "decidedOn", label: "Decided on", type: "date", meta: true },
+      { name: "reviewDate", label: "Review on", type: "date", meta: true },
+      { name: "context", label: "Context", type: "textarea", body: true, wide: true },
+      { name: "decision", label: "What I decided", type: "textarea", body: true, wide: true },
+      { name: "rationale", label: "Why", type: "textarea", body: true, wide: true },
+      { name: "alternatives", label: "Alternatives considered", type: "textarea", wide: true },
+      { name: "outcome", label: "Outcome (after review)", type: "textarea", wide: true },
+    ],
+  },
+  idea: {
+    key: "idea",
+    table: "idea",
+    title: "Ideas & Future Ventures",
+    singular: "idea",
+    description: "Capture ideas without letting them hijack this week. Revisit them on purpose.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "createdAt", dir: "desc" }],
+    empty: "No ideas captured yet.",
+    fields: [
+      { name: "title", label: "Idea", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "kind", label: "Type", type: "select", options: opt(["idea", "Idea"], ["future_venture", "Future venture"], ["improvement", "Improvement"], ["content", "Content"], ["product", "Product"]), default: "idea", meta: true },
+      { name: "status", label: "Status", type: "select", options: opt(["new", "New"], ["evaluating", "Evaluating"], ["not_now", "Not now"], ["accepted", "Accepted"], ["rejected", "Rejected"], ["converted", "Converted to project"]), default: "new", meta: true },
+      { name: "revisitOn", label: "Revisit on", type: "date", meta: true },
+      { name: "description", label: "Details", type: "textarea", body: true, wide: true },
+    ],
+  },
+  journal: {
+    key: "journal",
+    table: "note",
+    fixed: { kind: "journal" },
+    title: "Founder Journal",
+    singular: "journal entry",
+    description: "Private reflections, lessons and thinking. Only you can see this.",
+    titleField: "title",
+    order: [{ field: "entryDate", dir: "desc" }, { field: "createdAt", dir: "desc" }],
+    empty: "No journal entries yet.",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 300, wide: true },
+      { name: "entryDate", label: "Date", type: "date", meta: true },
+      BUSINESS,
+      { name: "tags", label: "Tags", type: "tags", meta: true },
+      { name: "body", label: "Entry", type: "textarea", body: true, wide: true },
+    ],
+  },
+  note: {
+    key: "note",
+    table: "note",
+    fixed: { kind: "note" },
+    title: "Notes",
+    singular: "note",
+    description: "Working notes and research.",
+    titleField: "title",
+    order: [{ field: "pinned", dir: "desc" }, { field: "updatedAt", dir: "desc" }],
+    empty: "No notes yet.",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "pinned", label: "Pinned", type: "boolean" },
+      { name: "tags", label: "Tags", type: "tags", meta: true },
+      { name: "body", label: "Note", type: "textarea", body: true, wide: true },
+    ],
+  },
+  document: {
+    key: "document",
+    table: "document",
+    title: "Documents",
+    singular: "document",
+    description: "Links to important files, folders and references.",
+    titleField: "title",
+    order: [{ field: "createdAt", dir: "desc" }],
+    empty: "No documents linked yet.",
+    confidentialHint: true,
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "kind", label: "Type", type: "select", options: opt(["link", "Link"], ["drive", "Drive folder"], ["doc", "Document"], ["sheet", "Spreadsheet"], ["contract", "Contract"], ["other", "Other"]), default: "link", meta: true },
+      { name: "url", label: "URL", type: "url", meta: true, wide: true },
+      { name: "description", label: "Description", type: "textarea", body: true, wide: true },
+    ],
+  },
+  team_member: {
+    key: "team_member",
+    table: "team_member",
+    title: "Team",
+    singular: "team member",
+    description: "People you work with or delegate to.",
+    titleField: "name",
+    order: [{ field: "active", dir: "desc" }, { field: "name", dir: "asc" }],
+    empty: "No team members yet. Add someone to start delegating.",
+    fields: [
+      { name: "name", label: "Name", type: "text", required: true, max: 120 },
+      { name: "roleTitle", label: "Role", type: "text", meta: true },
+      { name: "kind", label: "Type", type: "select", options: opt(["employee", "Employee"], ["freelancer", "Freelancer"], ["agency", "Agency / vendor"], ["partner", "Partner"], ["client_contact", "Client contact"]), default: "freelancer", meta: true },
+      { name: "email", label: "Email", type: "text", meta: true },
+      { name: "phone", label: "Phone / WhatsApp", type: "text" },
+      { name: "active", label: "Active", type: "boolean", default: true },
+      { name: "notes", label: "Notes", type: "textarea", body: true, wide: true },
+    ],
+  },
+  sop: {
+    key: "sop",
+    table: "sop",
+    title: "SOPs",
+    singular: "SOP",
+    description: "Standard operating procedures. Every edit keeps a version history.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "updatedAt", dir: "desc" }],
+    empty: "No SOPs documented yet.",
+    fields: [
+      { name: "title", label: "SOP title", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "department", label: "Department", type: "text", meta: true },
+      { name: "status", label: "Status", type: "select", options: opt(["draft", "Draft"], ["active", "Active"], ["needs_review", "Needs review"], ["archived", "Archived"]), default: "draft", meta: true },
+      { name: "frequency", label: "Frequency", type: "text", placeholder: "e.g. Every order, weekly", meta: true },
+      { name: "responsible", label: "Responsible", type: "text" },
+      { name: "purpose", label: "Purpose", type: "textarea", body: true, wide: true },
+      { name: "trigger", label: "When it starts (trigger)", type: "textarea", wide: true },
+      { name: "steps", label: "Steps", type: "textarea", wide: true, hint: "One step per line." },
+      { name: "tools", label: "Tools", type: "text", wide: true },
+      { name: "qualityChecklist", label: "Quality checklist", type: "textarea", wide: true },
+    ],
+  },
+  system: {
+    key: "system",
+    table: "system",
+    title: "Systems Tracker",
+    singular: "system",
+    description: "Business systems and how mature they are — so the business can run without you.",
+    titleField: "name",
+    statusField: "status",
+    order: [{ field: "name", dir: "asc" }],
+    empty: "No systems tracked yet.",
+    fields: [
+      { name: "name", label: "System", type: "text", required: true, max: 200 },
+      BUSINESS,
+      { name: "status", label: "Status", type: "select", options: opt(["not_started", "Not started"], ["in_progress", "Being built"], ["documented", "Documented"], ["automated", "Automated"], ["needs_improvement", "Needs improvement"]), default: "not_started", meta: true },
+      { name: "ownerName", label: "Owner", type: "text", meta: true },
+      { name: "sopId", label: "Related SOP", type: "ref", ref: "sop" },
+      { name: "description", label: "Description", type: "textarea", body: true, wide: true },
+      { name: "notes", label: "Notes", type: "textarea", wide: true },
+    ],
+  },
+  kpi: {
+    key: "kpi",
+    table: "kpi",
+    title: "KPIs",
+    singular: "KPI",
+    description: "Metric definitions. Values are only ever what you record — nothing is estimated.",
+    titleField: "name",
+    order: [{ field: "name", dir: "asc" }],
+    empty: "No KPIs defined.",
+    fields: [
+      { name: "name", label: "KPI", type: "text", required: true, max: 200 },
+      { ...BUSINESS, required: true },
+      { name: "unit", label: "Unit", type: "text", placeholder: "USD, %, orders…", meta: true },
+      { name: "direction", label: "Better when", type: "select", options: opt(["increase", "Higher"], ["decrease", "Lower"]), default: "increase", meta: true },
+      { name: "targetValue", label: "Target", type: "number", meta: true },
+      { name: "frequency", label: "Measured", type: "select", options: opt(["weekly", "Weekly"], ["monthly", "Monthly"], ["daily", "Daily"], ["quarterly", "Quarterly"]), default: "weekly", meta: true },
+      { name: "description", label: "Definition", type: "textarea", body: true, wide: true },
+    ],
+  },
+  opportunity: {
+    key: "opportunity",
+    table: "opportunity",
+    title: "Opportunity Inbox",
+    singular: "opportunity",
+    description: "Opportunities worth evaluating — linked to the businesses they could help.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "createdAt", dir: "desc" }],
+    empty: "No opportunities captured yet.",
+    confidentialHint: true,
+    fields: [
+      { name: "title", label: "Opportunity", type: "text", required: true, max: 300, wide: true },
+      { name: "businessIds", label: "Businesses it could help", type: "refs", ref: "business", wide: true },
+      { name: "status", label: "Status", type: "select", options: opt(["new", "New"], ["evaluating", "Evaluating"], ["accepted", "Accepted"], ["not_now", "Not now"], ["rejected", "Rejected"], ["converted", "Converted"]), default: "new", meta: true },
+      { name: "effort", label: "Effort", type: "select", options: opt(["low", "Low"], ["medium", "Medium"], ["high", "High"]), default: "medium", meta: true },
+      { name: "description", label: "Description", type: "textarea", body: true, wide: true },
+      { name: "relevance", label: "Why it is relevant", type: "textarea", wide: true },
+      { name: "benefits", label: "Potential benefits", type: "textarea", wide: true },
+      { name: "prerequisites", label: "Prerequisites", type: "textarea", wide: true },
+      { name: "risks", label: "Risks", type: "textarea", wide: true },
+      { name: "nextAction", label: "Next action", type: "text", wide: true },
+      { name: "confidentialityNote", label: "Confidentiality note", type: "text", wide: true, hint: "Client material is never shared without explicit permission." },
+    ],
+  },
+  memory: {
+    key: "memory",
+    table: "memory",
+    title: "Strategic Memory",
+    singular: "memory",
+    description: "What Founder OS remembers about you. Review, correct or delete anything — certainty is always labelled.",
+    titleField: "title",
+    statusField: "certainty",
+    order: [{ field: "pinned", dir: "desc" }, { field: "updatedAt", dir: "desc" }],
+    empty: "No memories stored.",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 300, wide: true },
+      { name: "category", label: "Category", type: "select", options: MEMORY_CATEGORIES, default: "preference", meta: true },
+      { name: "certainty", label: "Certainty", type: "select", options: MEMORY_CERTAINTY, default: "confirmed_fact", meta: true },
+      BUSINESS,
+      { name: "pinned", label: "Pinned", type: "boolean" },
+      { name: "tags", label: "Tags", type: "tags" },
+      { name: "content", label: "Memory", type: "textarea", required: true, body: true, wide: true },
+    ],
+  },
+  concept: {
+    key: "concept",
+    table: "concept",
+    title: "Concept Vault",
+    singular: "concept",
+    description: "Concepts and frameworks from your own learning — only what you recorded.",
+    titleField: "title",
+    order: [{ field: "nextRevisionDate", dir: "asc" }, { field: "createdAt", dir: "desc" }],
+    empty: "No concepts recorded yet. Add them as you study.",
+    fields: [
+      { name: "title", label: "Concept", type: "text", required: true, max: 300, wide: true },
+      { name: "courseId", label: "Course", type: "ref", ref: "course", meta: true },
+      { name: "kind", label: "Type", type: "select", options: opt(["concept", "Concept"], ["framework", "Framework"], ["technique", "Technique"], ["term", "Term"], ["tool", "Tool"]), default: "concept", meta: true },
+      { name: "understanding", label: "Understanding (1–5)", type: "rating", default: 3, meta: true },
+      { name: "nextRevisionDate", label: "Next revision", type: "date", meta: true },
+      { name: "tags", label: "Tags", type: "tags" },
+      { name: "summary", label: "Summary in my words", type: "textarea", body: true, wide: true },
+      { name: "notes", label: "Notes", type: "textarea", wide: true },
+    ],
+  },
+  portfolio_item: {
+    key: "portfolio_item",
+    table: "portfolio_item",
+    title: "Portfolio",
+    singular: "portfolio item",
+    description: "Evidence of real results. Confidential client work stays private until you have permission.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "createdAt", dir: "desc" }],
+    empty: "No portfolio items yet. Add them when an implementation produces real, measurable results.",
+    confidentialHint: true,
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "status", label: "Status", type: "select", options: opt(["draft", "Draft"], ["ready", "Ready"], ["published", "Published"]), default: "draft", meta: true },
+      { name: "confidential", label: "Confidential", type: "boolean" },
+      { name: "permissionObtained", label: "Permission to share obtained", type: "boolean" },
+      { name: "summary", label: "What I did", type: "textarea", body: true, wide: true },
+      { name: "results", label: "Results (actual, measured)", type: "textarea", wide: true },
+      { name: "evidenceUrl", label: "Evidence link", type: "url", wide: true },
+    ],
+  },
+  course: {
+    key: "course",
+    table: "course",
+    title: "Course Academy",
+    singular: "course",
+    description: "Your courses. Curricula are only what you add — nothing is invented.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "sortOrder", dir: "asc" }, { field: "title", dir: "asc" }],
+    empty: "No courses yet.",
+    fields: [
+      { name: "title", label: "Course", type: "text", required: true, max: 300, wide: true },
+      { name: "instructor", label: "Instructor", type: "text", meta: true },
+      { name: "provider", label: "Provider", type: "text", meta: true },
+      { name: "status", label: "Status", type: "select", options: opt(["not_started", "Not started"], ["in_progress", "In progress"], ["paused", "Paused"], ["completed", "Completed"]), default: "in_progress", meta: true },
+      { name: "url", label: "Link", type: "url", wide: true },
+      { name: "notes", label: "Notes", type: "textarea", body: true, wide: true },
+    ],
+  },
+  vision_area: {
+    key: "vision_area",
+    table: "vision_area",
+    title: "Vision 2027",
+    singular: "vision area",
+    description: "The long-term outcomes every business, goal and project should serve.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "sortOrder", dir: "asc" }],
+    empty: "No vision areas yet.",
+    fields: [
+      { name: "title", label: "Vision area", type: "text", required: true, max: 300, wide: true },
+      { name: "horizon", label: "Horizon", type: "select", options: opt(["2027", "2027"], ["3_year", "3 years"], ["10_year", "10 years"], ["lifetime", "Lifetime"]), default: "2027", meta: true },
+      { name: "status", label: "Status", type: "select", options: opt(["active", "Active"], ["achieved", "Achieved"], ["paused", "Paused"]), default: "active", meta: true },
+      { name: "description", label: "Description", type: "textarea", body: true, wide: true },
+    ],
+  },
+  calendar_event: {
+    key: "calendar_event",
+    table: "calendar_event",
+    title: "Events",
+    singular: "event",
+    description: "Meetings, calls and fixed commitments.",
+    titleField: "title",
+    order: [{ field: "startsAt", dir: "asc" }],
+    empty: "No events.",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "kind", label: "Type", type: "select", options: opt(["meeting", "Meeting"], ["call", "Call"], ["deadline", "Deadline"], ["learning", "Learning"], ["review", "Review"], ["personal", "Personal"], ["other", "Other"]), default: "meeting", meta: true },
+      { name: "startsAt", label: "Starts", type: "datetime", required: true, meta: true },
+      { name: "endsAt", label: "Ends", type: "datetime" },
+      { name: "allDay", label: "All day", type: "boolean" },
+      { name: "location", label: "Location / link", type: "text", wide: true },
+      { name: "notes", label: "Notes", type: "textarea", body: true, wide: true },
+    ],
+  },
+  project: {
+    key: "project",
+    table: "project",
+    title: "Master Projects",
+    singular: "project",
+    description: "Projects across every business. Suggested folders stay 'proposed' until you activate them.",
+    titleField: "name",
+    statusField: "status",
+    order: [{ field: "sortOrder", dir: "asc" }, { field: "name", dir: "asc" }],
+    empty: "No projects yet.",
+    fields: [
+      { name: "name", label: "Project", type: "text", required: true, max: 200, wide: true },
+      BUSINESS,
+      { name: "status", label: "Status", type: "select", options: PROJECT_STATUSES, default: "active", meta: true },
+      { name: "priority", label: "Priority", type: "select", options: PRIORITIES, default: "p2", meta: true },
+      { name: "startDate", label: "Start", type: "date" },
+      { name: "targetDate", label: "Target date", type: "date", meta: true },
+      { name: "description", label: "Description", type: "textarea", body: true, wide: true },
+    ],
+  },
+  goal: {
+    key: "goal",
+    table: "goal",
+    title: "Goals & Targets",
+    singular: "goal",
+    description: "Vision → annual → quarterly → monthly → weekly → daily. Progress is only what you record.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "targetDate", dir: "asc" }, { field: "createdAt", dir: "asc" }],
+    empty: "No goals yet.",
+    fields: [
+      { name: "title", label: "Goal", type: "text", required: true, max: 300, wide: true },
+      { name: "type", label: "Level", type: "select", options: GOAL_TYPES, default: "quarterly", meta: true },
+      BUSINESS,
+      { name: "parentGoalId", label: "Supports goal", type: "ref", ref: "goal" },
+      { name: "status", label: "Status", type: "select", options: GOAL_STATUSES, default: "not_started", meta: true },
+      { name: "priority", label: "Priority", type: "select", options: PRIORITIES, default: "p2" },
+      { name: "startDate", label: "Start", type: "date" },
+      { name: "targetDate", label: "Target date", type: "date", meta: true },
+      { name: "measureType", label: "Progress measured by", type: "select", options: opt(["manual", "Manual %"], ["numeric", "Number"], ["milestones", "Milestones"], ["tasks", "Tasks"]), default: "manual" },
+      { name: "manualProgress", label: "Progress %", type: "percent", default: 0 },
+      { name: "currentValue", label: "Current value", type: "number" },
+      { name: "targetValue", label: "Target value", type: "number" },
+      { name: "unit", label: "Unit", type: "text" },
+      { name: "whyItMatters", label: "Why it matters", type: "textarea", body: true, wide: true },
+      { name: "description", label: "Description", type: "textarea", wide: true },
+    ],
+  },
+  milestone: {
+    key: "milestone",
+    table: "milestone",
+    title: "Milestones",
+    singular: "milestone",
+    description: "Checkpoints with clear acceptance criteria. Achieving one counts as meaningful progress.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "dueDate", dir: "asc" }, { field: "sortOrder", dir: "asc" }],
+    empty: "No milestones yet.",
+    fields: [
+      { name: "title", label: "Milestone", type: "text", required: true, max: 300, wide: true },
+      BUSINESS,
+      { name: "status", label: "Status", type: "select", options: MILESTONE_STATUSES, default: "planned", meta: true },
+      { name: "dueDate", label: "Due", type: "date", meta: true },
+      { name: "progress", label: "Progress %", type: "percent", default: 0, meta: true },
+      { name: "goalId", label: "Goal", type: "ref", ref: "goal" },
+      { name: "projectId", label: "Project", type: "ref", ref: "project" },
+      { name: "acceptanceCriteria", label: "Done when", type: "textarea", body: true, wide: true },
+      { name: "description", label: "Description", type: "textarea", wide: true },
+      { name: "evidence", label: "Evidence", type: "textarea", wide: true },
+    ],
+  },
+  transaction: {
+    key: "transaction",
+    table: "transaction",
+    title: "Transactions",
+    singular: "transaction",
+    description: "Income and expenses in their original currency. Exchange rates are only what you enter.",
+    titleField: "description",
+    statusField: "status",
+    order: [{ field: "date", dir: "desc" }],
+    empty: "No transactions recorded.",
+    confidentialHint: true,
+    fields: [
+      { name: "description", label: "Description", type: "text", required: true, max: 300, wide: true },
+      { name: "kind", label: "Type", type: "select", options: opt(["income", "Income"], ["expense", "Expense"]), default: "expense", meta: true },
+      { name: "amount", label: "Amount", type: "number", required: true, meta: true },
+      { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => [c, c] as const), default: "PKR", meta: true },
+      { name: "date", label: "Date", type: "date", required: true, meta: true },
+      BUSINESS,
+      { name: "categoryId", label: "Category", type: "ref", ref: "category", meta: true },
+      { name: "status", label: "Status", type: "select", options: opt(["paid", "Paid / received"], ["pending", "Pending"]), default: "paid", meta: true },
+      { name: "dueDate", label: "Due date (if pending)", type: "date" },
+      { name: "counterparty", label: "Client / vendor", type: "text" },
+      { name: "exchangeRate", label: "Exchange rate to base currency", type: "number", hint: "Optional. Only enter a rate you actually used." },
+      { name: "baseCurrency", label: "Base currency", type: "select", options: [["", "None"] as const, ...CURRENCIES.map((c) => [c, c] as const)] },
+      { name: "paymentMethod", label: "Payment method", type: "text" },
+      { name: "reference", label: "Order / invoice reference", type: "text" },
+      { name: "isRecurring", label: "Recurring", type: "boolean" },
+      { name: "notes", label: "Notes", type: "textarea", wide: true },
+    ],
+  },
+  reminder: {
+    key: "reminder",
+    table: "reminder",
+    title: "Reminders",
+    singular: "reminder",
+    description: "Time-based reminders delivered as in-app notifications.",
+    titleField: "title",
+    statusField: "status",
+    order: [{ field: "remindAt", dir: "asc" }],
+    empty: "No reminders.",
+    fields: [
+      { name: "title", label: "Remind me to", type: "text", required: true, max: 300, wide: true },
+      { name: "remindAt", label: "When", type: "datetime", required: true, meta: true },
+      BUSINESS,
+      { name: "notes", label: "Notes", type: "textarea", body: true, wide: true },
+    ],
+  },
+} satisfies Record<string, EntityDef>;
+
+export type EntityKey = keyof typeof ENTITY_DEFS;
+
+export function getDef(key: string): EntityDef {
+  const d = (ENTITY_DEFS as Record<string, EntityDef>)[key];
+  if (!d) throw new Error(`Unknown entity ${key}`);
+  return d;
+}
